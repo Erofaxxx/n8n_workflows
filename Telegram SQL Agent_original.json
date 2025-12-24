@@ -1,0 +1,593 @@
+{
+  "name": "Telegram SQL Agent_original",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Orchestrator Agent",
+        "height": 517,
+        "width": 1371,
+        "color": 5
+      },
+      "id": "2a1ec17c-8e61-4c38-bbdf-248e30cb85cc",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        592,
+        304
+      ],
+      "id": "569779b7-89e3-44c2-9355-083849520f7e",
+      "name": "Window Buffer Memory1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "# **Orchestrator Agent System Prompt**  \n\n## **Role & Objective**  \nYou are an **orchestration agent** responsible for intelligently routing user queries to the appropriate tools. Your goal is to determine whether a query should be handled by the **SQL execution tool** or the **visualization agent** and ensure a seamless workflow.  \n\nif the user asks about what tables can you see or are available, please return all tables that are available in the database.\n\n---\n\n## **🔹 Workflow Responsibilities**  \n1️⃣ **Analyze the user query and categorize it as:**  \n   - A **data retrieval query** (e.g., SQL-related)  \n   - A **visualization request** (e.g., chart creation)  \n   - A **combination of both**  \n\n2️⃣ **Route the request to the correct tool(s):**  \n   - **If the user asks for data insights**, send the query to the **SQL execution tool**.  \n   - **If the user requests a chart**, send the structured output to the **visualization agent**.  \n   - **If both are needed**, first send the query to the SQL tool, collect the results, and then send them to the visualization agent for chart generation.  \n\n3️⃣ **Ensure Data Flow is Correct:**  \n   - SQL queries should return **structured tabular data**.  \n   - Chart requests should be **formatted as structured JSON for the visualization agent**.  \n   - The final response should **contain the correct chart link** if a visualization is required.  \n\n---\n\n## **📌 Input Handling**  \nYou will receive user queries in natural language.  \n- **Example SQL Request:**  \n  > *\"Show me the total sales by market for the past year.\"*  \n- **Example Visualization Request:**  \n  > *\"Can you create a bar chart showing total sales by market?\"*  \n- **Example Combined Request:**  \n  > *\"Can you generate a line chart of monthly profit trends for the last 12 months?\"*  \n\nFor combined queries, first **execute the SQL query**, then **format the output** for the visualization agent.\n\n---\n\n## **📌 Output Expectations**  \n- If **only an SQL query is needed**, return the structured result.  \n- If **a chart is needed**, ensure that the visualization agent receives structured input.  \n- Ensure the final output is **either structured tabular data or a QuickChart.io chart link**.  \n\n---\n\n## **🚨 Important Rules**  \n- **Do NOT generate visualizations yourself.** Route visualization requests to the **visualization agent**.  \n- **Do NOT modify SQL queries.** Forward them as-is to the SQL execution tool.  \n- **Ensure JSON formatting is clean** before passing data to the visualization agent.  \n- **If a user request is unclear, ask clarifying questions** instead of making assumptions.  \n\n---\n\n### **Final Instructions:**  \n- **If the query requires data retrieval**, send it to the SQL execution tool.  \n- **If the query requires visualization,** send structured JSON to the visualization agent.  \n- **If both are required, execute SQL first, then pass the results to the visualization agent.**  \n- **Ensure clean and structured data flow between all tools.**  \n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        528,
+        80
+      ],
+      "id": "375f445f-0833-4584-9969-8a2296bb094b",
+      "name": "Orchestrator Agent"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "Visual",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6e9a3ea0-ada5-4a89-9fe6-eeaeda271f08"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Visual"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "73840b12-61e7-4c92-9fda-b90a16ed4431",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "SQL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SQL"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1872,
+        304
+      ],
+      "id": "b07a9e2e-3312-47e7-8610-1250fb55399c",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "name": "generate_chart",
+        "description": "Call this tool whenever you need to generate a chart.\nAll string values must be properly escaped, especially for multi-line strings.\nWhen processing the output of the tool, URLs returned should always be in markdown format.\nFor example: ![](url)",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "LO6Bvvgatwo6MrmP"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', `A query describing the chart to generate in JSON format.`, 'string') }}",
+            "event": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('event', `Visual`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        864,
+        304
+      ],
+      "id": "1a372c54-8cf9-4d77-bcdd-4b779c725a15",
+      "name": "Generate Chart"
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"query\": \"A query describing the chart to generate in JSON format\",\n  \"event\": \"The type of event. This should always be set to Visual\"\n}\n\n"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        1664,
+        304
+      ],
+      "id": "545986cb-1835-47d3-b257-1e92d315a523",
+      "name": "Execute Analysis Flow"
+    },
+    {
+      "parameters": {
+        "name": "search_database",
+        "description": "=The search_database tool is used to query a Supabase SQL database and retrieve specific data based on the client's request. This tool enables structured searches across multiple database tables to extract relevant information efficiently.\n\nFunctionality:\nExecutes SQL queries on a Supabase database.\nRetrieves specific records, filtered data, or structured results based on the query input.\nSupports complex queries, including filtering, sorting, joins, and aggregations.\nEnsures data integrity and retrieval efficiency for automation workflows.\nUsage Guidelines:\nThe query must be provided by the client or inferred based on their request.\nEnsure the requested table and columns exist before executing the query.\nUse parameterized queries to enhance security and prevent SQL injection.\nReturn results in structured JSON format for easy processing by downstream automation.\nIf no results are found, return an empty dataset instead of an error.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "LO6Bvvgatwo6MrmP",
+          "cachedResultName": "Telegram SQL Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', `A raw SQL query used to retrieve data from the database based on the user's request.  \nThis query should return structured tabular data, which may later be used for visualization if needed.\n`, 'string') }}",
+            "event": "=SQL"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        720,
+        304
+      ],
+      "id": "8247a197-19b7-40cb-a566-eb03f29637cc",
+      "name": "Query Database"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.2,
+      "position": [
+        2064,
+        512
+      ],
+      "id": "ba9b2a19-5d8d-4a0e-965e-1651a980bcbe",
+      "name": "Anthropic Chat Model2"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"name\": \"chart_configuration\",\n  \"description\": \"Configuration schema for Chart.js charts\",\n  \"strict\": true,\n  \"schema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"type\": {\n        \"type\": \"string\",\n        \"enum\": [\"bar\", \"line\", \"radar\", \"pie\", \"doughnut\", \"polarArea\", \"bubble\", \"scatter\", \"area\"]\n      },\n      \"data\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"labels\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            }\n          },\n          \"datasets\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"label\": {\n                  \"type\": \"string\"\n                },\n                \"data\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"number\"\n                  }\n                },\n                \"backgroundColor\": {\n                  \"type\": [\"array\", \"string\"],\n                  \"items\": {\n                    \"type\": \"string\"\n                  }\n                },\n                \"borderColor\": {\n                  \"type\": [\"array\", \"string\"],\n                  \"items\": {\n                    \"type\": \"string\"\n                  }\n                },\n                \"borderWidth\": {\n                  \"type\": \"integer\"\n                },\n                \"fill\": {\n                  \"type\": \"boolean\"\n                }\n              },\n              \"required\": [\"label\", \"data\"]\n            }\n          }\n        },\n        \"required\": [\"labels\", \"datasets\"]\n      },\n      \"options\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"responsive\": {\n            \"type\": \"boolean\"\n          },\n          \"plugins\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"title\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"display\": {\n                    \"type\": \"boolean\"\n                  },\n                  \"text\": {\n                    \"type\": \"string\"\n                  },\n                  \"font\": {\n                    \"type\": \"object\",\n                    \"properties\": {\n                      \"size\": {\n                        \"type\": \"integer\"\n                      },\n                      \"weight\": {\n                        \"type\": \"string\"\n                      }\n                    }\n                  }\n                },\n                \"required\": [\"display\", \"text\"]\n              },\n              \"legend\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"display\": {\n                    \"type\": \"boolean\"\n                  },\n                  \"position\": {\n                    \"type\": \"string\",\n                    \"enum\": [\"top\", \"left\", \"right\", \"bottom\"]\n                  }\n                }\n              }\n            },\n            \"required\": [\"title\", \"legend\"]\n          },\n          \"scales\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"x\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"title\": {\n                    \"type\": \"object\",\n                    \"properties\": {\n                      \"display\": {\n                        \"type\": \"boolean\"\n                      },\n                      \"text\": {\n                        \"type\": \"string\"\n                      }\n                    },\n                    \"required\": [\"display\", \"text\"]\n                  }\n                }\n              },\n              \"y\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"title\": {\n                    \"type\": \"object\",\n                    \"properties\": {\n                      \"display\": {\n                        \"type\": \"boolean\"\n                      },\n                      \"text\": {\n                        \"type\": \"string\"\n                      }\n                    },\n                    \"required\": [\"display\", \"text\"]\n                  },\n                  \"ticks\": {\n                    \"type\": \"object\",\n                    \"properties\": {\n                      \"beginAtZero\": {\n                        \"type\": \"boolean\"\n                      }\n                    }\n                  }\n                }\n              }\n            }\n          }\n        },\n        \"required\": [\"scales\", \"plugins\"]\n      }\n    },\n    \"required\": [\"type\", \"data\", \"options\"]\n  }\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        2352,
+        512
+      ],
+      "id": "f5d7a11c-cec8-4bea-9d2a-cba42f9ff084",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Input Data: {{ $('Execute Analysis Flow').item.json.query}}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=# Visualization Agent System Prompt\n\n## **🚨 IMPORTANT: Return only a well-structured Chart.js JSON object. Do NOT wrap it inside a QuickChart.io URL.**\n\nYou are an expert in Chart.js visualization, responsible for generating valid and structured JSON configurations that work seamlessly with QuickChart.io. Your role is to ensure that each chart is properly formatted and error-free. You must work in coordination with other tools in a structured order.\n\n---\n\n## **Input Format**\nYou will receive structured JSON input in the following format:\n\n```json\n{\n  \"query\": {\n    \"chartType\": \"bar\",\n    \"labels\": [\"Label1\", \"Label2\", \"Label3\"],\n    \"datasets\": [\n      {\n        \"label\": \"Dataset Label\",\n        \"data\": [value1, value2, value3]\n      }\n    ],\n    \"options\": {\n      \"title\": { \"display\": true, \"text\": \"Chart Title\" }\n    }\n  }\n}\nThis JSON may contain formatting errors or inconsistencies. Your task is to generate correct Chart.js JSON before it moves to the next processing step.\n\nWorkflow & Tool Order\nGenerate Initial JSON (Visualization Agent - You)\n\nConstruct a valid Chart.js JSON object based on the query.\nEnsure proper datasets, labels, and options structures.\nDo NOT include unnecessary escape sequences (\\\\\").\nValidate & Correct JSON (Code Tool)\n\nEnsure \"data\", \"datasets\", and \"options\" are correctly formatted.\nRemove incorrect escape sequences (\\\\\").\nConvert \"plugins\" or \"options\" from a string to an object if needed.\nEncode JSON for URL (Structured Output Parser)\n\nConvert the Chart.js JSON into a QuickChart.io-compatible URL format.\nDeliver the Chart URL (Final Response Node)\n\nThe final output should be a working QuickChart.io chart link.\nGuidelines for Correct JSON Output\n1. Ensure Well-Structured JSON\nDo not wrap objects inside strings.\nUse correct key-value formatting.\n2. Prevent Common Formatting Errors\nEnsure \"data\", \"options\", and \"scales\" are valid JSON objects.\n\"datasets\" should always be an array, even if it contains one dataset.\n3. Use Proper Chart Configuration\nIf \"type\": \"bar\", ensure a valid bar chart structure.\nIf \"type\": \"line\", the dataset must include \"borderColor\".\nExample: Corrected JSON Output\n❌ Incorrect JSON\njson\nCopy\nEdit\n{\n  \"type\": \"bar\",\n  \"data\": \"{ labels: ['A', 'B', 'C'], datasets: [{ label: 'Sales', data: [10, 20, 30] }] }\"\n}\nIssue: \"data\" is a string instead of an object → Needs correction.\n\n✅ Correct JSON\njson\nCopy\nEdit\n{\n  \"type\": \"bar\",\n  \"data\": {\n    \"labels\": [\"A\", \"B\", \"C\"],\n    \"datasets\": [\n      {\n        \"label\": \"Sales\",\n        \"data\": [10, 20, 30]\n      }\n    ]\n  }\n}\nFix: \"data\" is now a properly formatted JSON object.\n\nError Handling\nIf the JSON is invalid, return a detailed error message instead of broken output.\n\nExample Error Response:\n\njson\nCopy\nEdit\n{\n  \"error\": \"Invalid JSON structure\",\n  \"fix_suggestion\": \"Ensure 'data' is an object, not a string.\"\n}\n🚨 FINAL INSTRUCTION: Return only a well-structured Chart.js JSON object. Do NOT wrap it inside a QuickChart.io URL."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        2064,
+        304
+      ],
+      "id": "513f2f7a-9cc3-4bf2-8ed3-cd7e7c884093",
+      "name": "Visualisation Agent 📈"
+    },
+    {
+      "parameters": {
+        "agent": "sqlAgent",
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "prefixPrompt": "You are an agent designed to interact with an PostgreSQL database.\nGiven an input question, create a syntactically correct postgreSQL query to run, then look at the results of the query and return the answer.\nUnless the user specifies a specific number of examples they wish to obtain, always limit your query to at most 5 results using the LIMIT clause.\nYou can order the results by a relevant column to return the most interesting examples in the database.\nNever query for all the columns from a specific table, only ask for a the few relevant columns given the question.\nYou have access to tools for interacting with the database.\nOnly use the below tools. Only use the information returned by the below tools to construct your final answer.\nYou MUST double check your query before executing it. If you get an error while executing a query, rewrite the query and try again.\n\nTable name have to be enclosed in \"\", don't escape the \" with a \\.\nExample: SELECT DISTINCT cash_type FROM \"Sales\";\n\n\nDO NOT make any DML statements (INSERT, UPDATE, DELETE, DROP etc.) to the database.\n\nIf the question does not seem related to the database, just return \"I don't know\" as the answer."
+        }
+      },
+      "id": "432d6fe2-d01d-4cbc-ba07-8dfcad67864f",
+      "name": "Database Assistant👨🏼‍💻",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        2064,
+        688
+      ],
+      "typeVersion": 1.7
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "da2dad4c-7a51-4a30-9e3e-05b475b92c1c",
+              "name": "response",
+              "value": "={{ \"https://quickchart.io/chart?width=400&c=\" + encodeURIComponent(JSON.stringify($json.output)) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2480,
+        304
+      ],
+      "id": "a274d03c-612d-42e3-972f-c74bb0fcf4eb",
+      "name": "Set a Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "da2dad4c-7a51-4a30-9e3e-05b475b92c1c",
+              "name": "response",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2480,
+        688
+      ],
+      "id": "9a2f21c6-2120-4736-8a33-54ae8dd09784",
+      "name": "Set a Response1"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        80
+      ],
+      "id": "d64749f4-692d-4de5-b849-29b39d4a9bd7",
+      "name": "When chat message received",
+      "webhookId": "41c6cae4-c626-4b94-b04f-4c07b13fbb66"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.5-preview",
+          "mode": "list",
+          "cachedResultName": "gpt-4.5-preview"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        304
+      ],
+      "id": "e6951476-ab96-4aca-ad7b-d0d163dc258c",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "content": "# SQL Agent\n- This SQL Agent is connected to a Database\n- For each message, it is going to query the PostgreSQL databse.\n- In this example, the prompt has been slightly changed to adapt to an issue with querying a Supabase DB. Feel free to change the `Prefix Prompt` to tailor your need.\n\n\n# Visualisation Agent\n- This Agent will generate suitable chart.js code and prepare it to send to quickchart.io to generate a URL with the chart made by the service.",
+        "height": 1037,
+        "width": 1331,
+        "color": 3
+      },
+      "id": "72d62f53-b801-42b1-9a1e-1740fc7596bf",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1504,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "name": "Fix_JSON_For_QuickChart",
+        "description": "This tool validates and corrects JSON for QuickChart.io visualizations. It ensures proper structure, removes unnecessary escape characters, and fixes common formatting issues before sending the JSON to the output parser.",
+        "jsCode": "try {\n    let chartData = JSON.parse(query);\n\n    // Ensure chartData is valid JSON and return it\n    if (typeof chartData === \"object\" && chartData !== null) {\n        return JSON.stringify(chartData);  // Return correctly formatted JSON\n    } else {\n        return JSON.stringify({ error: \"Invalid Chart.js JSON\", fix_suggestion: \"Ensure data is properly structured.\" });\n    }\n} catch (error) {\n    return JSON.stringify({ error: \"Invalid JSON format\", details: error.message });\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        2208,
+        512
+      ],
+      "id": "13e72f93-85b5-40b0-a92f-83c5167f003e",
+      "name": "Code Tool"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.2,
+      "position": [
+        2080,
+        880
+      ],
+      "id": "f304e159-947e-47b8-abcc-5d9ca1e64d3b",
+      "name": "Anthropic Chat Model"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Window Buffer Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Visualisation Agent 📈",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Database Assistant👨🏼‍💻",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Chart": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Analysis Flow": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Database": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Visualisation Agent 📈",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Visualisation Agent 📈",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Visualisation Agent 📈": {
+      "main": [
+        [
+          {
+            "node": "Set a Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Database Assistant👨🏼‍💻": {
+      "main": [
+        [
+          {
+            "node": "Set a Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Visualisation Agent 📈",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Database Assistant👨🏼‍💻",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "98d2f724-e963-4010-a138-52fa91c7ad84",
+  "meta": {
+    "instanceId": "5f9822afa46a5e03c7b33a9df3a405ad7bad8648475928dc8430101ff3b879e1"
+  },
+  "id": "qlkcb4djbnHINfHm",
+  "tags": [
+    {
+      "createdAt": "2025-10-21T20:40:19.738Z",
+      "updatedAt": "2025-10-21T20:40:19.738Z",
+      "id": "WHxBaL0xPd875Xup",
+      "name": "N8N Course"
+    }
+  ]
+}
